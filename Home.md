@@ -270,7 +270,7 @@ function calculateBooksMessage() {
 
  ### Class 와 Style 바인딩
 
- ##### 객체로 바인딩 하기
+ ##### Class 객체로 바인딩 하기
  데이터 속성의 truthiness에 의해 클래스의 존재 여부가 결정됩니다.
 
  ```js
@@ -308,5 +308,271 @@ const classObject = computed(() => ({
 
 <div :class="classObject"></div>
 ```
+##### Style 객체로 바인딩
+```js
+const activeColor = ref('red')
+const fontSize = ref(30)
 
-##### 배열로 바인딩 하기
+<div :style="{ color: activeColor, fontSize: fontSize + 'px' }"></div>
+```
+
+```js
+const styleObject = reactive({
+  color: 'red',
+  fontSize: '13px'
+}) 
+<div :style="styleObject"></div>
+```
+
+
+### 조건부 렌더링
+
+#### `v-if` `v-else` `v-else-if`
+
+```js
+<div v-if="type === 'A'">
+  A
+</div>
+<div v-else-if="type === 'B'">
+  B
+</div>
+<div v-else-if="type === 'C'">
+  C
+</div>
+<div v-else>
+  A/B/C 아님
+</div>
+```
+
+#### `v-show`
+```js
+<h1 v-show="ok">안녕!</h1>
+```
+
+### `v-if` vs `v-show`
+v-if는 초기 조건이 false면 아무 작업도 수행하지 않습니다.
+v-show는 초기 조건과 관계없이 항상 렌더링되고 CSS 기반으로 전환
+
+**v-if는 전환 비용이 더 높고**, **v-show는 초기 렌더링 비용이 더 높습니다.** 
+매우 자주 전환해야 하는 경우 v-show를, 실행 중에 조건이 변경되지 않는 경우 v-if를 사용하는 것이 좋습니다.
+
+### 리스트 렌더링
+#### `v-for`
+
+```js
+// 배열
+const parentMessage = ref('Parent')
+const items = ref([{ message: 'Foo' }, { message: 'Bar' }])
+
+<li v-for="(item, index) in items" :key="index">
+  {{ parentMessage }} - {{ index }} - {{ item.message }}
+</li>
+
+// 객체
+const myObject = reactive({
+  title: 'Vue에서 목록을 작성하는 방법',
+  author: '홍길동',
+  publishedAt: '2016-04-10'
+})
+
+<li v-for="(value, key, index) in myObject" :key="key">
+  {{ index }}. {{ key }}: {{ value }}
+</li>
+
+// 숫자 1~10
+<span v-for="n in 10" :key="n">{{ n }}</span> 
+// 결과 1 2 3 4 ... 10  1~10
+
+```
+
+### 배열 변경 감지
+Vue는 반응형 배열의 변경 메소드가 호출 되는것을 감지하여, 필요한 업데이트를 발생시킵니다. 지원하는 변경 메소드 목록은 다음과 같습니다.
+* push()
+* pop()
+* shift()
+* unshift()
+* splice()
+* sort()
+* reverse()
+  
+### 배열 교체
+```js
+// `items`는 값이 있는 배열의 ref라고 가정된 경우입니다.
+items.value = items.value.filter((item) => item.message.match(/Foo/))
+```
+이로 인해 Vue가 기존 DOM을 버리고 전체 리스트를 다시 렌더링할 것이라고 생각할 수도 있습니다. 다행히도 그렇지 않습니다. Vue는 DOM 엘리먼트 재사용을 최대화하기 위해 몇 가지 스마트 휴리스틱을 구현하므로, 이전 배열을 다른 배열로 바꾸는 과정에서 서로 중복되는 객체를 가지는 부분을 매우 효율적으로 처리합니다.
+
+
+### 필터링/정렬 결과 표시
+때로는 원본 데이터를 실제로 수정하거나 교체하지 않고 필터링되거나 정렬된 결과를 표시하고 싶을 수 있습니다. 이 경우 필터링되거나 정렬된 배열을 반환하는 계산된 속성을 만들 수 있습니다.
+
+```js
+const numbers = ref([1, 2, 3, 4, 5])
+
+const evenNumbers = computed(() => {
+  return numbers.value.filter((n) => n % 2 === 0)
+})
+
+<li v-for="n in evenNumbers">{{ n }}</li>
+```
+
+### 이벤트 핸들링
+
+#### `v-on`
+```js
+const name = ref('Vue.js')
+
+function greet(event) {
+  alert(`안녕 ${name.value}!`)
+  // 'event'는 네이티브 DOM 이벤트 객체입니다.
+  if (event) {
+    alert(event.target.tagName)
+  }
+}
+
+<button @click="greet">환영하기</button>
+```
+
+### 인라인 핸들러에서 이벤트 객체 접근하기
+```js
+<!-- 특수한 키워드인 $event 사용 -->
+<button @click="warn('아직 양식을 제출할 수 없습니다.', $event)">
+  제출하기
+</button>
+```
+
+### 이벤트 수식어
+* .stop
+* .prevent
+* .self
+* .capture
+* .once
+* .passive
+
+### Form 입력 바인딩
+```js
+<input v-model="text">
+```
+v-model은 다른 유형의 입력인 `<textarea>` 및 `<select>` 엘리먼트에 사용할 수 있습니다. 사용되는 엘리먼트에 따라 자동으로 다른 DOM 속성 및 이벤트 쌍으로 확장됩니다.
+
+
+### [감시자](https://ko.vuejs.org/guide/essentials/watchers.html)
+
+계산된 속성은 계산되어 파생된 값을 선언적으로 사용할 수 있게 합니다. 그러나 상태 변경에 대한 반응으로 "사이드 이펙트"(예: DOM을 변경하거나 비동기 작업의 결과를 기반으로 다른 상태를 변경하는 것)를 수행해야 하는 경우가 있습니다.
+
+Composition API를 사용하는 경우, watch 함수를 사용하여 반응형 속성이 변경될 때마다 함수를 실행할 수 있습니다.
+
+```js
+  watch(text, function(newValue, oldValue){
+    console.log(`new value : ${newValue} / old value : ${oldValue}`);
+  })
+```
+
+### 템플릿 참조
+ref로 접근하기
+```js
+<script setup>
+import { ref, onMounted } from 'vue'
+
+const input2 = ref(null)
+
+onMounted(() => {
+  input.value.focus()
+})
+</script>
+
+<template>
+  <input ref="input2" />
+</template>
+```
+
+`v-for` 내부에서 ref 사용하기
+```js
+<script setup>
+import { ref, onMounted } from 'vue'
+
+const list = ref([
+  /* ... */
+])
+
+const itemRefs = ref([])
+
+onMounted(() => console.log(itemRefs.value))
+</script>
+
+<template>
+  <ul>
+    <li v-for="item in list" ref="itemRefs">
+      {{ item }}
+    </li>
+  </ul>
+</template>
+```
+
+### 컴포넌트 기초 
+
+```html
+<script setup>
+import ButtonCounter from './ButtonCounter.vue'
+</script>
+
+<template>
+  <h1>아래에 자식 컴포넌트가 있습니다.</h1>
+  <ButtonCounter />
+</template>
+```
+
+### Props 전달
+```js
+// 부모 template
+const posts = ref([
+  { id: 1, title: 'Vue와 함께한 나의 여행' },
+  { id: 2, title: 'Vue로 블로깅하기' },
+  { id: 3, title: 'Vue가 재미있는 이유' }
+])
+
+<BlogPost
+  v-for="post in posts"
+  :key="post.id"
+  :title="post.title"
+ />
+
+// 자식 template
+<!-- BlogPost.vue -->
+<script setup>
+defineProps(['title'])
+</script>
+
+<template>
+  <h4>{{ title }}</h4>
+</template>
+```
+
+### 이벤트 청취하기
+```js
+// 부모 template
+<BlogPost
+  ...
+  @enlarge-text="postFontSize += 0.1"
+ />
+
+// 자식 template
+<script setup>
+  import {defineProps, defineEmits} from 'vue'
+  defineProps(['title'])
+  defineEmits(['enlarge-text'])
+</script> 
+
+<template>
+  <div class="blog-post">
+    <h4>{{ title }}</h4>
+    <button @click="$emit('enlarge-text')">텍스트 확대</button>
+  </div>
+</template>
+```
+
+### 동적 컴포넌트
+```js
+<!-- currentTab이 변경되면 컴포넌트가 변경됩니다 -->
+<component :is="tabs[currentTab]"></component>
+```
